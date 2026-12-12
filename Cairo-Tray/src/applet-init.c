@@ -25,6 +25,7 @@
 #include "applet-host.h"
 #include "applet-draw.h"
 #include "applet-init.h"
+#include "applet-inline.h"
 
 
 CD_APPLET_DEFINE2_BEGIN ("Cairo-Tray",
@@ -181,6 +182,7 @@ CD_APPLET_RELOAD_BEGIN
 				CD_APPLET_SET_DESKLET_RENDERER ("Simple");  // set a desklet renderer.
 			}
 			CD_APPLET_DELETE_MY_ICONS_LIST;
+			cd_tray_inline_remove_all ();
 			if (myDock)  // on ne veut pas d'un sous-dock vide.
 			{
 				gldi_object_unref (GLDI_OBJECT(myIcon->pSubDock));
@@ -193,9 +195,12 @@ CD_APPLET_RELOAD_BEGIN
 		{
 			// reload all icons
 			CD_APPLET_DELETE_MY_ICONS_LIST;
+			cd_tray_inline_remove_all ();
 			myData.iItemSize = 0;  // unvalidate the grid.
 			
 			cd_satus_notifier_load_icons_from_items ();
+			if (myDock && myConfig.bInlineMode)
+				gldi_icon_detach (myIcon);  // Inline: the tray icons take the place of the applet icon.
 			
 			if (myDock)
 				CD_APPLET_SET_DEFAULT_IMAGE_ON_MY_ICON_IF_NONE;  // set the default icon if none is specified in conf.

@@ -26,6 +26,7 @@
 #include "applet-item.h"
 #include "applet-draw.h"
 #include "applet-host.h"
+#include "applet-inline.h"
 #include "applet-host-kde.h"
 #include "applet-host-ias.h"
 
@@ -110,13 +111,16 @@ void cd_satus_notifier_add_new_item_with_default (const gchar *cService, const g
 	else
 	{
 		Icon *pIcon = cd_satus_notifier_create_icon_for_item (pItem);
-		CD_APPLET_ADD_ICON_IN_MY_ICONS_LIST (pIcon);
+		if (myConfig.bInlineMode)
+			cd_tray_inline_add_icon (pIcon);
+		else
+			CD_APPLET_ADD_ICON_IN_MY_ICONS_LIST (pIcon);
 	}
 }
 
 void cd_status_notifier_add_item_in_list (CDStatusNotifierItem *pItem)
 {
-	if (myData.pItems == NULL)
+	if (myData.pItems == NULL && ! myConfig.bInlineMode)
 		gldi_icon_insert_in_container (myIcon, myContainer, ! CAIRO_DOCK_ANIMATE_ICON);
 
 	myData.pItems = g_list_prepend (myData.pItems, pItem);
@@ -126,7 +130,7 @@ void cd_status_notifier_remove_item_in_list (CDStatusNotifierItem *pItem)
 {
 	myData.pItems = g_list_remove (myData.pItems, pItem);
 
-	if (myData.pItems == NULL)
+	if (myData.pItems == NULL && ! myConfig.bInlineMode)
 		gldi_icon_detach (myIcon);
 }
 
@@ -146,7 +150,10 @@ void cd_satus_notifier_remove_item (const gchar *cService, int iPosition)
 	else
 	{
 		Icon *pIcon = cd_satus_notifier_get_icon_from_item (pItem);
-		CD_APPLET_REMOVE_ICON_FROM_MY_ICONS_LIST (pIcon);
+		if (myConfig.bInlineMode)
+			cd_tray_inline_remove_icon (pIcon);
+		else
+			CD_APPLET_REMOVE_ICON_FROM_MY_ICONS_LIST (pIcon);
 	}
 	
 	cd_debug ("=== item %s removed", pItem->cTitle?pItem->cTitle:pItem->cLabel);
@@ -193,7 +200,9 @@ void cd_satus_notifier_stop_service (void)
 	g_list_foreach (myData.pItems, (GFunc) cd_free_item, NULL);
 	g_list_free (myData.pItems);
 	
-	if (! myConfig.bCompactMode)
+	if (myConfig.bInlineMode)
+		cd_tray_inline_remove_all ();
+	else if (! myConfig.bCompactMode)
 		CD_APPLET_DELETE_MY_ICONS_LIST;
 	
 	// free the themes table.
@@ -249,6 +258,22 @@ void cd_satus_notifier_remove_theme_path (const gchar * cThemePath)
 
 void cd_satus_notifier_load_icons_from_items (void)
 {
+	if (myConfig.bInlineMode)  // each item gets its own icon in the main dock.
+	{
+		cd_tray_inline_remove_all ();
+		GList *il;
+		for (il = g_list_last (myData.pItems); il != NULL; il = il->prev)  // oldest first, to keep arrival order.
+		{
+			CDStatusNotifierItem *pInlineItem = il->data;
+			if (_item_is_visible (pInlineItem))
+			{
+				Icon *pIcon = cd_satus_notifier_create_icon_for_item (pInlineItem);
+				if (pIcon)
+					cd_tray_inline_add_icon (pIcon);
+			}
+		}
+		return;
+	}
 	GList *pIcons = NULL;
 	CDStatusNotifierItem *pItem;
 	GList *it;

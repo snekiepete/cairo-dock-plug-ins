@@ -25,6 +25,7 @@
 #include "applet-item.h"
 #include "applet-draw.h"
 #include "applet-notifications.h"
+#include "applet-inline.h"
 
 //\___________ Define here the action to be taken when the user left-clicks on your icon or on its subdock or your desklet. The icon and the container that were clicked are available through the macros CD_APPLET_CLICKED_ICON and CD_APPLET_CLICKED_CONTAINER. CD_APPLET_CLICKED_ICON may be NULL if the user clicked in the container but out of icons.
 
@@ -74,7 +75,11 @@ static inline CDStatusNotifierItem *_get_item (Icon *pClickedIcon, GldiContainer
 	}
 	else
 	{
-		if ((myIcon->pSubDock != NULL && pClickedContainer == CAIRO_CONTAINER (myIcon->pSubDock)) ||
+		if (myConfig.bInlineMode && cd_tray_inline_owns_icon (pClickedIcon))
+		{
+			pItem = cd_satus_notifier_get_item_from_icon (pClickedIcon);
+		}
+		else if ((myIcon->pSubDock != NULL && pClickedContainer == CAIRO_CONTAINER (myIcon->pSubDock)) ||
 			(myDesklet && pClickedContainer == myContainer))  // clic sur le bon container.
 		{
 			pItem = cd_satus_notifier_get_item_from_icon (pClickedIcon);
@@ -108,7 +113,7 @@ static gboolean _popup_menu (CDStatusNotifierItem *pItem, Icon *pIcon, GldiConta
 	return r;
 }
 
-CD_APPLET_ON_CLICK_BEGIN
+CD_TRAY_ON_CLICK_BEGIN
 	CDStatusNotifierItem *pItem = _get_item (CD_APPLET_CLICKED_ICON, CD_APPLET_CLICKED_CONTAINER);
 	//g_print ("click on item '%s'\n", pItem?pItem->cService:"none");
 	if (pItem != NULL)
@@ -136,7 +141,7 @@ CD_APPLET_ON_CLICK_BEGIN
 CD_APPLET_ON_CLICK_END
 
 
-CD_APPLET_ON_MIDDLE_CLICK_BEGIN
+CD_TRAY_ON_MIDDLE_CLICK_BEGIN
 	CDStatusNotifierItem *pItem = _get_item (CD_APPLET_CLICKED_ICON, CD_APPLET_CLICKED_CONTAINER);
 	if (pItem != NULL)
 	{
@@ -159,7 +164,7 @@ CD_APPLET_ON_MIDDLE_CLICK_BEGIN
 CD_APPLET_ON_MIDDLE_CLICK_END
 
 
-CD_APPLET_ON_SCROLL_BEGIN
+CD_TRAY_ON_SCROLL_BEGIN
 	CDStatusNotifierItem *pItem = _get_item (CD_APPLET_CLICKED_ICON, CD_APPLET_CLICKED_CONTAINER);
 	if (pItem != NULL)
 	{

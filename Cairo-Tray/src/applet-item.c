@@ -27,6 +27,7 @@
 #include "applet-draw.h"
 #include "applet-notifications.h"
 #include "applet-item.h"
+#include "applet-inline.h"
 
 #define CD_STATUS_NOTIFIER_ITEM_IFACE "org.kde.StatusNotifierItem"
 #define CD_STATUS_NOTIFIER_ITEM_OBJ "/StatusNotifierItem"
@@ -112,7 +113,7 @@ static CDToolTip *_make_tooltip_from_dbus_struct (GValueArray *pToolTipTab)
 static void _show_item_tooltip (Icon *pIcon, CDStatusNotifierItem *pItem)
 {
 	gchar *cText = g_strdup_printf ("<b>%s</b>\n%s", pItem->pToolTip->cTitle, pItem->pToolTip->cMessage);
-	gldi_dialog_show_temporary_with_icon (cText, pIcon, CAIRO_CONTAINER (myIcon->pSubDock), 4000, pItem->pToolTip->cIconName);
+	gldi_dialog_show_temporary_with_icon (cText, pIcon, cd_tray_get_items_container (), 4000, pItem->pToolTip->cIconName);
 	g_free (cText);
 }
 */
@@ -122,14 +123,14 @@ static void _show_item_tooltip (Icon *pIcon, CDStatusNotifierItem *pItem)
 	{
 		case CD_STATUS_PASSIVE :
 			pIcon->fAlpha = 0.5;
-			gldi_icon_stop_attention (pIcon, myIcon->pSubDock);
-			cairo_dock_redraw_icon (pIcon, CAIRO_CONTAINER (myIcon->pSubDock));
+			gldi_icon_stop_attention (pIcon, CAIRO_DOCK (cd_tray_get_items_container ()));
+			cairo_dock_redraw_icon (pIcon, cd_tray_get_items_container ());
 		break;
 		case CD_STATUS_ACTIVE :
 		default:
 			pIcon->fAlpha = 1.;
-			gldi_icon_stop_attention (pIcon, myIcon->pSubDock);
-			cairo_dock_redraw_icon (pIcon, CAIRO_CONTAINER (myIcon->pSubDock));
+			gldi_icon_stop_attention (pIcon, CAIRO_DOCK (cd_tray_get_items_container ()));
+			cairo_dock_redraw_icon (pIcon, cd_tray_get_items_container ());
 		break;
 		case CD_STATUS_NEEDS_ATTENTION:
 			pIcon->fAlpha = 1.;
@@ -197,12 +198,18 @@ static void on_new_item_status (DBusGProxy *proxy_item, const gchar *cStatus, CD
 			if (pItem->iStatus == CD_STATUS_PASSIVE)  // remove passive item
 			{
 				Icon *pIcon = cd_satus_notifier_get_icon_from_item (pItem);
-				CD_APPLET_REMOVE_ICON_FROM_MY_ICONS_LIST (pIcon);
+				if (myConfig.bInlineMode)
+					cd_tray_inline_remove_icon (pIcon);
+				else
+					CD_APPLET_REMOVE_ICON_FROM_MY_ICONS_LIST (pIcon);
 			}
 			else  // add newly active item
 			{
 				Icon *pIcon = cd_satus_notifier_create_icon_for_item (pItem);
-				CD_APPLET_ADD_ICON_IN_MY_ICONS_LIST (pIcon);
+				if (myConfig.bInlineMode)
+					cd_tray_inline_add_icon (pIcon);
+				else
+					CD_APPLET_ADD_ICON_IN_MY_ICONS_LIST (pIcon);
 			}
 		}
 	}
@@ -273,14 +280,14 @@ static void on_new_item_overlay_icon (DBusGProxy *proxy_item, CDStatusNotifierIt
 	/*if (pIcon->pIconBuffer)
 	{
 		cairo_t *pIconContext = cairo_create (pIcon->pIconBuffer);
-		cairo_dock_set_image_on_icon (pIconContext, pIcon->cFileName, pIcon, CAIRO_CONTAINER (myIcon->pSubDock));
+		cairo_dock_set_image_on_icon (pIconContext, pIcon->cFileName, pIcon, cd_tray_get_items_container ());
 		cairo_destroy (pIconContext);
 		
 		if (pItem->cOverlayIconName != NULL)
 		{
 			CairoEmblem *pEmblem = cairo_dock_make_emblem (pItem->cOverlayIconName, pIcon);
 			cairo_dock_set_emblem_position (pEmblem, CAIRO_DOCK_EMBLEM_MIDDLE);
-			cairo_dock_draw_emblem_on_icon (pEmblem, pIcon, CAIRO_CONTAINER (myIcon->pSubDock));
+			cairo_dock_draw_emblem_on_icon (pEmblem, pIcon, cd_tray_get_items_container ());
 			cairo_dock_free_emblem (pEmblem);
 		}
 	}*/
@@ -328,7 +335,10 @@ static void _on_item_proxy_destroyed (DBusGProxy *proxy_item, CDStatusNotifierIt
 	else
 	{
 		Icon *pIcon = cd_satus_notifier_get_icon_from_item (pItem);
-		CD_APPLET_REMOVE_ICON_FROM_MY_ICONS_LIST (pIcon);
+		if (myConfig.bInlineMode)
+			cd_tray_inline_remove_icon (pIcon);
+		else
+			CD_APPLET_REMOVE_ICON_FROM_MY_ICONS_LIST (pIcon);
 	}
 	
 	cd_free_item (pItem);
@@ -790,7 +800,7 @@ CDStatusNotifierItem *cd_satus_notifier_get_item_from_icon (Icon *pIcon)
 Icon *cd_satus_notifier_get_icon_from_item (CDStatusNotifierItem *pItem)
 {
 	//g_print ("=== %s (%s)\n", __func__, pItem->cService);
-	GList *ic, *pIcons = CD_APPLET_MY_ICONS_LIST;
+	GList *ic, *pIcons = (myConfig.bInlineMode ? cd_tray_inline_get_icons () : CD_APPLET_MY_ICONS_LIST);
 	Icon *pIcon;
 	for (ic = pIcons; ic != NULL; ic = ic->next)
 	{

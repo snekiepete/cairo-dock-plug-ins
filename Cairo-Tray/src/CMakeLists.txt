@@ -8,6 +8,7 @@ SET(cd-CairoTray_LIB_SRCS
 	applet-host-kde.c 	applet-host-kde.h
 	applet-host-ias.c 	applet-host-ias.h
 	applet-item.c 		applet-item.h
+	applet-inline.c 		applet-inline.h
 	applet-draw.c 		applet-draw.h
 	applet-notifications.c 	applet-notifications.h
 	applet-struct.h

@@ -29,6 +29,7 @@
 typedef enum {
 	CD_MODE_COMPACT=0,
 	CD_MODE_SUB_DOCK,
+	CD_MODE_INLINE,
 	CD_NB_MODES
 	} CDDisplayMode;
 
@@ -36,6 +37,7 @@ typedef enum {
 //\___________ structure containing the applet's configuration parameters.
 struct _AppletConfig {
 	gboolean bCompactMode;  // les items sur l'icone principale ou dans un sous-dock.
+	gboolean bInlineMode;  // each item is its own icon in the main dock.
 	gboolean bResizeIcon;  // si compact, redimensionner l'icone principale automatiquement.
 	gint iNbLines;  // si compact et redimensionnement auto, nbre de lignes (colonnes en mode vertical).
 	gboolean bHideInactive;

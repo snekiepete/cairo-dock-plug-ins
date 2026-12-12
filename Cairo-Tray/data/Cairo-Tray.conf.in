@@ -111,8 +111,8 @@ frame_disp =
 #b Hide inactive items
 hide inactive = true
 
-#Y[Compact;1;2;Sub-dock;0;0] How to display items:
-mode = 0
+#Y[Compact;1;2;Sub-dock;0;0;Inline;0;0] How to display items:
+mode = 2
 
 #B Allow the icon to automatically resize itself?
 auto-resize = true
