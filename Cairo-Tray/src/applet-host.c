@@ -215,7 +215,7 @@ void cd_satus_notifier_launch_our_watcher (void)
 	if (myData.bNoIAS && myData.bNoWatcher)
 	{
 		cd_message ("starting our own watcher...");
-		cairo_dock_launch_command_single (CD_PLUGINS_DIR"/status-notifier-watcher");
+		;  // Cairo-Tray: never start the bundled watcher; sn-watcher.py runs from the session.
 	}
 }
 
