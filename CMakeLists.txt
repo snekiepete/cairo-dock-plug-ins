@@ -1099,6 +1099,21 @@ else()
 	add_subdirectory (Status-Notifier)
 endif()
 
+############# CAIRO-TRAY #################
+message (STATUS "> Cairo-Tray:")
+if (NOT DBUSMENU_GTK_FOUND)
+	message (WARNING "Cairo-Tray needs ${DBUSMENU_GTK_MODULE}(-0.4); it won't be built.")
+	set (with_cairo_tray no)
+else()
+	set (GETTEXT_CAIRO_TRAY ${GETTEXT_PLUGINS})
+	set (VERSION_CAIRO_TRAY "0.1.0")
+	set (PACKAGE_CAIRO_TRAY "cd-cairo-tray")
+	set (with_cairo_tray yes)
+	set (cairo_traydatadir "${pluginsdatadir}/Cairo-Tray")
+	configure_file (${CMAKE_CURRENT_SOURCE_DIR}/Cairo-Tray/data/Cairo-Tray.conf.in ${CMAKE_CURRENT_BINARY_DIR}/Cairo-Tray/data/Cairo-Tray.conf)
+	add_subdirectory (Cairo-Tray)
+endif()
+
 ############# SWITCHER #################
 message (STATUS "> Switcher:")
 set (GETTEXT_SWITCHER ${GETTEXT_PLUGINS})
