@@ -119,6 +119,9 @@ sep_act2 =
 #b Demand confirmation before closing
 confirm action = true
 
+#b Hide Hibernate and Hybrid Sleep
+hide hibernate = false
+
 #X[Customisation;dialog-information]
 frame_perso =
 #g+[Default] Icon image name to use when the system has to be rebooted:

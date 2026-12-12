@@ -353,14 +353,13 @@ static GtkWidget *_build_menu (GtkWidget **pShutdownMenuItem)
 		gtk_widget_set_sensitive (pMenuItem, FALSE);
 	
 	cImagePath = cd_logout_check_icon ("sleep", myData.iDesiredIconSize);
-	pMenuItem = CD_APPLET_ADD_IN_MENU_WITH_TOOLTIP_AND_DATA (D_("Hibernate"),
+	if (myData.bCanHibernate && !myConfig.bHideHibernate)
+		pMenuItem = CD_APPLET_ADD_IN_MENU_WITH_TOOLTIP_AND_DATA (D_("Hibernate"),
 		cImagePath ? cImagePath : MY_APPLET_SHARE_DATA_DIR"/system-hibernate.svg",
 		D_("Your computer will not consume any energy."),
 		cd_logout_hibernate, pMenu, NULL);
-	if (!myData.bCanHibernate)
-		gtk_widget_set_sensitive (pMenuItem, FALSE);
 	
-	if (myData.bCanHybridSleep)
+	if (myData.bCanHybridSleep && !myConfig.bHideHibernate)
 		CD_APPLET_ADD_IN_MENU_WITH_TOOLTIP_AND_DATA (D_("Hybrid Sleep"),
 			cImagePath ? cImagePath : MY_APPLET_SHARE_DATA_DIR"/system-hibernate.svg",
 			D_("Your computer will still consume a small amount of energy but after some time, the computer will suspend to disk and not consume any energy."),

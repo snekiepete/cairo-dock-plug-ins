@@ -52,6 +52,7 @@ struct _AppletConfig {
 	gchar *cShortkey;
 	gchar *cShortkey2;
 	gboolean bConfirmAction;
+	gboolean bHideHibernate;  // hide Hibernate and Hybrid Sleep
 	CDDisplayRebootNeeded iRebootNeededImage;
 	} ;
 
