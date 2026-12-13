@@ -232,6 +232,50 @@ static void _on_cancel_schedule (G_GNUC_UNUSED GtkMenuItem *pItem, G_GNUC_UNUSED
 }
 
 
+// Session items use the same icon size as the applications in the menu (GMenu's "Menu icon size"):
+// we build the image ourselves at that size and put it on the item.
+static void _size_icon (GtkWidget *pItem, const gchar *cIcon)
+{
+	if (pItem == NULL || cIcon == NULL || *cIcon == '\0')
+		return;
+	gint iSize = myData.iPanelDefaultMenuIconSize;
+	GtkWidget *pImage = NULL;
+	if (*cIcon == '/')  // a file, e.g. a user's photo
+	{
+		GdkPixbuf *pixbuf = gdk_pixbuf_new_from_file_at_size (cIcon, iSize, iSize, NULL);
+		if (pixbuf)
+		{
+			pImage = gtk_image_new_from_pixbuf (pixbuf);
+			g_object_unref (pixbuf);
+		}
+	}
+	else  // an icon name from the theme
+	{
+		pImage = gtk_image_new_from_icon_name (cIcon, GTK_ICON_SIZE_MENU);
+		gtk_image_set_pixel_size (GTK_IMAGE (pImage), iSize);
+	}
+	if (pImage)
+		gldi_menu_item_set_image (pItem, pImage);
+}
+
+static GtkWidget *_add_item (GtkWidget *pMenu, const gchar *cLabel, const gchar *cIcon, GCallback pFunction, gpointer pData)
+{
+	GtkWidget *pItem = gldi_menu_add_item (pMenu, cLabel, cIcon, pFunction, pData);
+	_size_icon (pItem, cIcon);
+	return pItem;
+}
+
+static GtkWidget *_add_sub_menu (GtkWidget *pMenu, const gchar *cLabel, const gchar *cIcon, GtkWidget **pItemPtr)
+{
+	GtkWidget *pItem = NULL;
+	GtkWidget *pSubMenu = gldi_menu_add_sub_menu_full (pMenu, cLabel, cIcon, &pItem);
+	_size_icon (pItem, cIcon);
+	if (pItemPtr)
+		*pItemPtr = pItem;
+	return pSubMenu;
+}
+
+
   ////////////////
  /// USERS    ///
 ////////////////
@@ -269,7 +313,7 @@ static int _append_users (GtkWidget *pSubMenu)
 		if (cName && !bSystem)
 		{
 			gchar *cUser = g_strdup (cName);
-			GtkWidget *pItem = gldi_menu_add_item (pSubMenu,
+			GtkWidget *pItem = _add_item (pSubMenu,
 				(cRealName && *cRealName) ? cRealName : cName,
 				(cIcon && g_file_test (cIcon, G_FILE_TEST_EXISTS)) ? cIcon : "avatar-default",
 				G_CALLBACK (_on_switch_user), cUser);
@@ -296,24 +340,24 @@ void cd_session_append_submenu (GtkWidget *pMenu)
 	guint iShow = myConfig.iSessionItems;
 	if (iShow == 0)
 		return;
-	GtkWidget *pSession = gldi_menu_add_sub_menu (pMenu, D_("Session"), "system-shutdown");
+	GtkWidget *pSession = _add_sub_menu (pMenu, D_("Session"), "system-shutdown", NULL);
 	GtkWidget *pItem;
 	gboolean bNeedSeparator = FALSE;  // only put a separator between groups that have items.
 
 	// lock / switch user
 	if (iShow & CD_SESSION_LOCK)
 	{
-		gldi_menu_add_item (pSession, D_("Lock screen"), "system-lock-screen", G_CALLBACK (_on_lock), NULL);
+		_add_item (pSession, D_("Lock screen"), "system-lock-screen", G_CALLBACK (_on_lock), NULL);
 		bNeedSeparator = TRUE;
 	}
 	if ((iShow & CD_SESSION_SWITCH_USER) && g_getenv ("XDG_SEAT_PATH") != NULL)
 	{
 		GtkWidget *pUserItem = NULL;
-		GtkWidget *pUsers = gldi_menu_add_sub_menu_full (pSession, D_("Switch user"), "system-switch-user", &pUserItem);
+		GtkWidget *pUsers = _add_sub_menu (pSession, D_("Switch user"), "system-switch-user", &pUserItem);
 		int n = _append_users (pUsers);
 		if (_seat_has_guest ())
 		{
-			gldi_menu_add_item (pUsers, D_("Guest session"), "avatar-default", G_CALLBACK (_on_switch_user), NULL);
+			_add_item (pUsers, D_("Guest session"), "avatar-default", G_CALLBACK (_on_switch_user), NULL);
 			n ++;
 		}
 		if (n < 2 && pUserItem)  // nobody else to switch to.
@@ -331,11 +375,11 @@ void cd_session_append_submenu (GtkWidget *pMenu)
 		if (bNeedSeparator)
 			gldi_menu_add_separator (pSession);
 		if (bSuspend)
-			gldi_menu_add_item (pSession, D_("Suspend"), "system-suspend", G_CALLBACK (_on_sleep), (gpointer) "Suspend");
+			_add_item (pSession, D_("Suspend"), "system-suspend", G_CALLBACK (_on_sleep), (gpointer) "Suspend");
 		if (bHibernate)
-			gldi_menu_add_item (pSession, D_("Hibernate"), "system-hibernate", G_CALLBACK (_on_sleep), (gpointer) "Hibernate");
+			_add_item (pSession, D_("Hibernate"), "system-hibernate", G_CALLBACK (_on_sleep), (gpointer) "Hibernate");
 		if (bHybrid)
-			gldi_menu_add_item (pSession, D_("Hybrid Sleep"), "system-hibernate", G_CALLBACK (_on_sleep), (gpointer) "HybridSleep");
+			_add_item (pSession, D_("Hybrid Sleep"), "system-hibernate", G_CALLBACK (_on_sleep), (gpointer) "HybridSleep");
 		bNeedSeparator = TRUE;
 	}
 
@@ -347,25 +391,25 @@ void cd_session_append_submenu (GtkWidget *pMenu)
 		gboolean bPowerOff = _logind_can ("CanPowerOff");
 		if ((iShow & CD_SESSION_SCHEDULE) && bPowerOff)
 		{
-			GtkWidget *pSchedule = gldi_menu_add_sub_menu (pSession, D_("Schedule shut down"), "appointment-soon");
-			gldi_menu_add_item (pSchedule, D_("In 15 minutes"), NULL, G_CALLBACK (_on_schedule), GUINT_TO_POINTER (15));
-			gldi_menu_add_item (pSchedule, D_("In 30 minutes"), NULL, G_CALLBACK (_on_schedule), GUINT_TO_POINTER (30));
-			gldi_menu_add_item (pSchedule, D_("In 1 hour"), NULL, G_CALLBACK (_on_schedule), GUINT_TO_POINTER (60));
-			gldi_menu_add_item (pSchedule, D_("In 2 hours"), NULL, G_CALLBACK (_on_schedule), GUINT_TO_POINTER (120));
+			GtkWidget *pSchedule = _add_sub_menu (pSession, D_("Schedule shut down"), "appointment-soon", NULL);
+			_add_item (pSchedule, D_("In 15 minutes"), NULL, G_CALLBACK (_on_schedule), GUINT_TO_POINTER (15));
+			_add_item (pSchedule, D_("In 30 minutes"), NULL, G_CALLBACK (_on_schedule), GUINT_TO_POINTER (30));
+			_add_item (pSchedule, D_("In 1 hour"), NULL, G_CALLBACK (_on_schedule), GUINT_TO_POINTER (60));
+			_add_item (pSchedule, D_("In 2 hours"), NULL, G_CALLBACK (_on_schedule), GUINT_TO_POINTER (120));
 			gldi_menu_add_separator (pSchedule);
-			gldi_menu_add_item (pSchedule, D_("Cancel scheduled shut down"), "process-stop", G_CALLBACK (_on_cancel_schedule), NULL);
+			_add_item (pSchedule, D_("Cancel scheduled shut down"), "process-stop", G_CALLBACK (_on_cancel_schedule), NULL);
 		}
 		if (iShow & CD_SESSION_LOGOUT)
-			gldi_menu_add_item (pSession, D_("Log out"), "system-log-out", G_CALLBACK (_on_log_out), NULL);
+			_add_item (pSession, D_("Log out"), "system-log-out", G_CALLBACK (_on_log_out), NULL);
 		if (iShow & CD_SESSION_RESTART)
 		{
-			pItem = gldi_menu_add_item (pSession, D_("Restart"), "system-reboot", G_CALLBACK (_on_restart), NULL);
+			pItem = _add_item (pSession, D_("Restart"), "system-reboot", G_CALLBACK (_on_restart), NULL);
 			if (! _logind_can ("CanReboot"))
 				gtk_widget_set_sensitive (pItem, FALSE);
 		}
 		if (iShow & CD_SESSION_SHUTDOWN)
 		{
-			pItem = gldi_menu_add_item (pSession, D_("Shut down"), "system-shutdown", G_CALLBACK (_on_shut_down), NULL);
+			pItem = _add_item (pSession, D_("Shut down"), "system-shutdown", G_CALLBACK (_on_shut_down), NULL);
 			if (! bPowerOff)
 				gtk_widget_set_sensitive (pItem, FALSE);
 		}

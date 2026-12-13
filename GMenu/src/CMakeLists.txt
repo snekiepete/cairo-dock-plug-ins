@@ -11,6 +11,8 @@ SET(cd-GMenu_LIB_SRCS
 	applet-menu.c
 	applet-session.c 		applet-session.h
 	applet-menu.h
+	applet-menu-style.c
+	applet-menu-style.h
 	applet-tree.c
 	applet-tree.h
 	applet-recent.c
