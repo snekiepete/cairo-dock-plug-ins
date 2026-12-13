@@ -1,7 +1,9 @@
 /**
 * Cairo-Tray: Inline mode.
-* Each tray item gets its own full-size icon in the main dock,
-* placed at the applet's position, so the section grows and shrinks.
+* Each tray item gets its own icon in the main dock, placed at the applet's
+* position, so the section grows and shrinks.
+*  - tray icons can be smaller than the dock's icons (myConfig.iInlineSize, in %)
+*  - the section can be wrapped with separators (myConfig.bInlineSeparators)
 */
 
 #include <stdlib.h>
@@ -10,6 +12,10 @@
 
 // Icons we placed directly in the main dock, in display order.
 static GList *s_pInlineIcons = NULL;
+
+// Separators around the section (automatic separators: not saved in the theme).
+static Icon *s_pSepLeft = NULL;
+static Icon *s_pSepRight = NULL;
 
 // Gap between consecutive tray icons' order values (kept tiny so they stay before the next applet).
 #define CD_TRAY_ORDER_STEP 0.001
@@ -21,10 +27,102 @@ GldiContainer *cd_tray_get_items_container (void)
 	return (myIcon->pSubDock ? CAIRO_CONTAINER (myIcon->pSubDock) : NULL);
 }
 
+gboolean cd_tray_inline_owns_icon (Icon *pIcon)
+{
+	return (pIcon != NULL && g_list_find (s_pInlineIcons, pIcon) != NULL);
+}
+
+GList *cd_tray_inline_get_icons (void)
+{
+	return s_pInlineIcons;
+}
+
+
+  //////////////////
+ /// SEPARATORS ///
+//////////////////
+
+// The dock may destroy automatic separators on its own (e.g. when it rearranges itself):
+// forget them then, so we never touch a separator that is gone.
+static gboolean _on_separator_destroyed (G_GNUC_UNUSED gpointer data, GldiObject *obj)
+{
+	if (obj == GLDI_OBJECT (s_pSepLeft))
+		s_pSepLeft = NULL;
+	if (obj == GLDI_OBJECT (s_pSepRight))
+		s_pSepRight = NULL;
+	return GLDI_NOTIFICATION_LET_PASS;
+}
+
+// Order of the first icon after the applet in the same group that isn't ours (applet + 1 if none).
+static double _next_order (void)
+{
+	double fNext = myIcon->fOrder + 1;
+	if (myDock == NULL)
+		return fNext;
+	GList *ic;
+	for (ic = myDock->icons; ic != NULL; ic = ic->next)
+	{
+		Icon *pOther = ic->data;
+		if (pOther == myIcon || pOther == s_pSepLeft || pOther == s_pSepRight || cd_tray_inline_owns_icon (pOther))
+			continue;
+		if (pOther->iGroup == myIcon->iGroup && pOther->fOrder > myIcon->fOrder && pOther->fOrder < fNext)
+			fNext = pOther->fOrder;
+	}
+	return fNext;
+}
+
+static Icon *_make_separator (double fOrder)
+{
+	Icon *pRef = (s_pInlineIcons ? s_pInlineIcons->data : myIcon);
+	Icon *pSep = gldi_auto_separator_icon_new (pRef, pRef);
+	if (pSep == NULL)
+		return NULL;
+	pSep->fOrder = fOrder;
+	pSep->iGroup = myIcon->iGroup;
+	gldi_object_register_notification (pSep, NOTIFICATION_DESTROY,
+		(GldiNotificationFunc) _on_separator_destroyed, GLDI_RUN_AFTER, NULL);
+	gldi_icon_insert_in_container (pSep, myContainer, ! CAIRO_DOCK_ANIMATE_ICON);
+	return pSep;
+}
+
+static void _remove_separator (Icon **pSepPtr)
+{
+	Icon *pSep = *pSepPtr;
+	if (pSep == NULL)
+		return;
+	*pSepPtr = NULL;  // forget it first; the destroy notification then finds nothing to clear.
+	gldi_icon_detach (pSep);
+	gldi_object_unref (GLDI_OBJECT (pSep));
+}
+
+// Separators exist only when enabled, in a dock, and while the section has icons.
+static void _update_separators (void)
+{
+	gboolean bWanted = (myConfig.bInlineSeparators && s_pInlineIcons != NULL && myDock != NULL);
+	if (! bWanted)
+	{
+		_remove_separator (&s_pSepLeft);
+		_remove_separator (&s_pSepRight);
+		return;
+	}
+	if (s_pSepLeft == NULL)  // right at the applet's position, before the first tray icon.
+		s_pSepLeft = _make_separator (myIcon->fOrder + CD_TRAY_ORDER_STEP / 2);
+	if (s_pSepRight == NULL)  // just before the next applet, so the section can grow in between.
+	{
+		double fNext = _next_order ();
+		s_pSepRight = _make_separator (myIcon->fOrder + (fNext - myIcon->fOrder) * 0.99);
+	}
+}
+
+
+  /////////////////
+ /// TRAY ICONS ///
+/////////////////
+
 void cd_tray_inline_add_icon (Icon *pIcon)
 {
 	g_return_if_fail (pIcon != NULL && myContainer != NULL);
-	
+
 	// place it after the last tray icon (or right at the applet's own position for the first one).
 	double fOrder = myIcon->fOrder;
 	GList *ic;
@@ -36,9 +134,18 @@ void cd_tray_inline_add_icon (Icon *pIcon)
 	}
 	pIcon->fOrder = fOrder + CD_TRAY_ORDER_STEP;
 	pIcon->iGroup = myIcon->iGroup;  // same group as the applet, so separators stay correct.
-	
+
+	// smaller than the dock's icons, if asked: a narrower box at full height, so the picture
+	// (drawn as a square of the box's width, see _load_item_image) sits at the dock's vertical center.
+	if (myConfig.iInlineSize > 0 && myConfig.iInlineSize < 100)
+	{
+		pIcon->iRequestedDisplayWidth = myIconsParam.iIconWidth * myConfig.iInlineSize / 100;
+		pIcon->iRequestedDisplayHeight = myIconsParam.iIconHeight;
+	}
+
 	s_pInlineIcons = g_list_append (s_pInlineIcons, pIcon);
 	gldi_icon_insert_in_container (pIcon, myContainer, CAIRO_DOCK_ANIMATE_ICON);
+	_update_separators ();
 }
 
 void cd_tray_inline_remove_icon (Icon *pIcon)
@@ -48,20 +155,17 @@ void cd_tray_inline_remove_icon (Icon *pIcon)
 	s_pInlineIcons = g_list_remove (s_pInlineIcons, pIcon);
 	gldi_icon_detach (pIcon);
 	gldi_object_unref (GLDI_OBJECT (pIcon));
+	_update_separators ();
 }
 
 void cd_tray_inline_remove_all (void)
 {
 	while (s_pInlineIcons != NULL)
-		cd_tray_inline_remove_icon (s_pInlineIcons->data);
-}
-
-gboolean cd_tray_inline_owns_icon (Icon *pIcon)
-{
-	return (pIcon != NULL && g_list_find (s_pInlineIcons, pIcon) != NULL);
-}
-
-GList *cd_tray_inline_get_icons (void)
-{
-	return s_pInlineIcons;
+	{
+		Icon *pIcon = s_pInlineIcons->data;
+		s_pInlineIcons = g_list_remove (s_pInlineIcons, pIcon);
+		gldi_icon_detach (pIcon);
+		gldi_object_unref (GLDI_OBJECT (pIcon));
+	}
+	_update_separators ();  // the list is empty: removes both separators.
 }

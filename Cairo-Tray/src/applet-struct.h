@@ -38,6 +38,8 @@ typedef enum {
 struct _AppletConfig {
 	gboolean bCompactMode;  // les items sur l'icone principale ou dans un sous-dock.
 	gboolean bInlineMode;  // each item is its own icon in the main dock.
+	gint iInlineSize;  // tray icon size in Inline mode, in % of the dock's icon size
+	gboolean bInlineSeparators;  // wrap the tray section with separators
 	gboolean bResizeIcon;  // si compact, redimensionner l'icone principale automatiquement.
 	gint iNbLines;  // si compact et redimensionnement auto, nbre de lignes (colonnes en mode vertical).
 	gboolean bHideInactive;

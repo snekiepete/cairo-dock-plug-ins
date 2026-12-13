@@ -29,6 +29,8 @@ CD_APPLET_GET_CONFIG_BEGIN
 	CDDisplayMode iDisplaymode = CD_CONFIG_GET_INTEGER_WITH_DEFAULT ("Configuration", "mode", CD_MODE_INLINE);
 	myConfig.bCompactMode = (iDisplaymode == CD_MODE_COMPACT);
 	myConfig.bInlineMode = (iDisplaymode == CD_MODE_INLINE);
+	myConfig.iInlineSize = CD_CONFIG_GET_INTEGER_WITH_DEFAULT ("Configuration", "inline size", 70);
+	myConfig.bInlineSeparators = CD_CONFIG_GET_BOOLEAN_WITH_DEFAULT ("Configuration", "inline separators", TRUE);
 	myConfig.bResizeIcon = CD_CONFIG_GET_BOOLEAN_WITH_DEFAULT ("Configuration", "auto-resize", TRUE);
 	myConfig.iNbLines = CD_CONFIG_GET_INTEGER_WITH_DEFAULT ("Configuration", "nb lines", 2);
 	myConfig.bHideInactive = CD_CONFIG_GET_BOOLEAN_WITH_DEFAULT ("Configuration", "hide inactive", TRUE);

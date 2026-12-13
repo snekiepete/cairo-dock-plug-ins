@@ -759,15 +759,29 @@ static void _load_item_image (Icon *icon)
 {
 	int iWidth = cairo_dock_icon_get_allocated_width (icon);
 	int iHeight = cairo_dock_icon_get_allocated_height (icon);
+	// The picture is a square; in a narrower-than-tall box (Cairo-Tray Inline mode with a reduced
+	// tray icon size) it is drawn centered vertically, so small tray icons sit at the dock's middle.
+	int iSize = MIN (iWidth, iHeight);
 	
 	CDStatusNotifierItem *pItem = cd_satus_notifier_get_item_from_icon (icon);
-	gchar *cIconPath = cd_satus_notifier_search_item_icon_s_path (pItem, MAX (iWidth, iHeight));
+	gchar *cIconPath = cd_satus_notifier_search_item_icon_s_path (pItem, iSize);
 	if (cIconPath != NULL && *cIconPath != '\0')
 	{
-		cairo_surface_t *pSurface = cairo_dock_create_surface_from_image_simple (cIconPath,
-			iWidth,
-			iHeight);
-		cairo_dock_load_image_buffer_from_surface (&icon->image, pSurface, iWidth, iHeight);
+		cairo_surface_t *pImage = cairo_dock_create_surface_from_image_simple (cIconPath, iSize, iSize);
+		if (iSize == iWidth && iSize == iHeight)
+		{
+			cairo_dock_load_image_buffer_from_surface (&icon->image, pImage, iWidth, iHeight);
+		}
+		else if (pImage != NULL)
+		{
+			cairo_surface_t *pSurface = cairo_dock_create_blank_surface (iWidth, iHeight);
+			cairo_t *ctx = cairo_create (pSurface);
+			cairo_set_source_surface (ctx, pImage, (iWidth - iSize) / 2., (iHeight - iSize) / 2.);
+			cairo_paint (ctx);
+			cairo_destroy (ctx);
+			cairo_surface_destroy (pImage);
+			cairo_dock_load_image_buffer_from_surface (&icon->image, pSurface, iWidth, iHeight);
+		}
 	}
 	g_free (cIconPath);
 }

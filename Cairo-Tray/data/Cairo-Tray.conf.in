@@ -114,6 +114,12 @@ hide inactive = true
 #Y[Compact;1;2;Sub-dock;0;0;Inline;0;0] How to display items:
 mode = 2
 
+#i[30;100] Tray icon size (Inline mode, % of the dock's icon size):
+inline size = 70
+
+#b Wrap the tray icons with separators (Inline mode)?
+inline separators = true
+
 #B Allow the icon to automatically resize itself?
 auto-resize = true
 
