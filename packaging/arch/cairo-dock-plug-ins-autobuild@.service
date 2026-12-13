@@ -1,0 +1,9 @@
+[Unit]
+Description=Automatic rebuild of cairo-dock-plug-ins-jeff (%i)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/cairo-dock-plug-ins-autobuild %i
+Nice=10
