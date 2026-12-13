@@ -27,6 +27,7 @@ typedef enum _CDGMenuShowQuit {
 	CD_GMENU_SHOW_QUIT_LOGOUT,
 	CD_GMENU_SHOW_QUIT_SHUTDOWN,
 	CD_GMENU_SHOW_QUIT_BOTH,
+	CD_GMENU_SHOW_QUIT_SESSION,
 	CD_GMENU_NB_SHOW_QUIT
 	} CDGMenuShowQuit; 
 
@@ -41,6 +42,7 @@ struct _AppletConfig {
 	gboolean bShowNewApps;
 	gint iNbRecentItems;
 	CDGMenuShowQuit iShowQuit;
+	guint iSessionItems;  // Session submenu items to show (CD_SESSION_* bits)
 	} ;
 
 typedef struct _CDSharedMemory {
@@ -55,6 +57,7 @@ struct _AppletData {
 	GList *pTrees;  // list of trees that have been loaded from .menu files
 	GldiTask *pTask;
 	CDGMenuShowQuit iShowQuit;
+	guint iSessionItems;  // Session submenu items to show (CD_SESSION_* bits)
 	gboolean bLoadSettingsMenu;
 	gint iPanelDefaultMenuIconSize;
 	gboolean bShowMenuPending;

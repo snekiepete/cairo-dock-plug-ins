@@ -9,6 +9,7 @@ SET(cd-GMenu_LIB_SRCS
 	applet-notifications.c
 	applet-notifications.h
 	applet-menu.c
+	applet-session.c 		applet-session.h
 	applet-menu.h
 	applet-tree.c
 	applet-tree.h
