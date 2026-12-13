@@ -127,6 +127,14 @@ new apps = true
 config menu =
 
 
+#i[0;96] Menu icon size:
+#{In pixels. 0 = the default size.}
+menu icon size = 0
+
+#P Menu font:
+#{Leave empty to use the system font. It also applies to the dock's other menus.}
+menu font = 
+
 #l+[None;Logout;Shutdown;Both;Session menu] Show Logout and/or Shutdown : 
 show quit = 4
 

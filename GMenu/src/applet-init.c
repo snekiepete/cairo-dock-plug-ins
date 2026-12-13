@@ -23,6 +23,7 @@
 #include "applet-menu.h"
 #include "applet-recent.h"
 #include "applet-init.h"
+#include "applet-menu-style.h"
 #include "cairo-dock-wayland-manager.h"
 
 
@@ -55,7 +56,7 @@ CD_APPLET_INIT_BEGIN
 	
 	CD_APPLET_SET_DEFAULT_IMAGE_ON_MY_ICON_IF_NONE;  // set the default icon if none is specified in conf.
 	
-	myData.iPanelDefaultMenuIconSize = cairo_dock_search_icon_size (GTK_ICON_SIZE_LARGE_TOOLBAR);
+	cd_menu_style_apply ();  // menu icon size and font
 	
 	cd_menu_start ();
 	
@@ -111,11 +112,16 @@ CD_APPLET_RELOAD_BEGIN
 		gldi_shortkey_rebind (myData.cKeyBinding, myConfig.cMenuShortkey, NULL);
 		gldi_shortkey_rebind (myData.cKeyBindingQuickLaunch, myConfig.cQuickLaunchShortkey, NULL);
 		
+		gboolean bStyleChanged = cd_menu_style_changed ();
+		if (bStyleChanged)
+			cd_menu_style_apply ();
+		
 		// on reset ce qu'il faut.
 		if (myData.pMenu != NULL
 		&& (myConfig.iShowQuit != myData.iShowQuit
 			|| myConfig.bLoadSettingsMenu != myData.bLoadSettingsMenu
-			|| myConfig.iSessionItems != myData.iSessionItems))
+			|| myConfig.iSessionItems != myData.iSessionItems
+			|| bStyleChanged))
 		{
 			cd_menu_stop ();  // this is not very optimized but well...
 		}

@@ -43,6 +43,8 @@ struct _AppletConfig {
 	gint iNbRecentItems;
 	CDGMenuShowQuit iShowQuit;
 	guint iSessionItems;  // Session submenu items to show (CD_SESSION_* bits)
+	gint iMenuIconSize;  // icon size in the menu, in pixels (0 = default)
+	gchar *cMenuFont;  // menu font, Pango format (empty = system font)
 	} ;
 
 typedef struct _CDSharedMemory {
@@ -60,6 +62,9 @@ struct _AppletData {
 	guint iSessionItems;  // Session submenu items to show (CD_SESSION_* bits)
 	gboolean bLoadSettingsMenu;
 	gint iPanelDefaultMenuIconSize;
+	GtkCssProvider *pMenuCss;  // menu font rule
+	gint iMenuIconSize;  // applied style, to detect changes
+	gchar *cMenuFont;
 	gboolean bShowMenuPending;
 	// new apps
 	gboolean bFirstLaunch;
