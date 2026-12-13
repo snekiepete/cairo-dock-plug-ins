@@ -16,6 +16,8 @@ static GList *s_pInlineIcons = NULL;
 // Separators around the section (automatic separators: not saved in the theme).
 static Icon *s_pSepLeft = NULL;
 static Icon *s_pSepRight = NULL;
+// Pending "put the separators back" callback (0 if none).
+static guint s_iSepRestoreId = 0;
 
 // Gap between consecutive tray icons' order values (kept tiny so they stay before the next applet).
 #define CD_TRAY_ORDER_STEP 0.001
@@ -42,14 +44,34 @@ GList *cd_tray_inline_get_icons (void)
  /// SEPARATORS ///
 //////////////////
 
-// The dock may destroy automatic separators on its own (e.g. when it rearranges itself):
-// forget them then, so we never touch a separator that is gone.
+static void _update_separators (void);
+
+static gboolean _restore_separators (G_GNUC_UNUSED gpointer data)
+{
+	s_iSepRestoreId = 0;
+	_update_separators ();
+	return G_SOURCE_REMOVE;
+}
+
+// The dock destroys automatic separators on its own: when an icon leaves the dock
+// (e.g. a window closes), it removes any automatic separator left next to it.
+// Forget ours then, so we never touch a separator that is gone, and put it back
+// once the dock is done (our own removals clear the pointer first, so they don't get here).
 static gboolean _on_separator_destroyed (G_GNUC_UNUSED gpointer data, GldiObject *obj)
 {
+	gboolean bOurs = FALSE;
 	if (obj == GLDI_OBJECT (s_pSepLeft))
+	{
 		s_pSepLeft = NULL;
+		bOurs = TRUE;
+	}
 	if (obj == GLDI_OBJECT (s_pSepRight))
+	{
 		s_pSepRight = NULL;
+		bOurs = TRUE;
+	}
+	if (bOurs && s_iSepRestoreId == 0)
+		s_iSepRestoreId = g_idle_add (_restore_separators, NULL);
 	return GLDI_NOTIFICATION_LET_PASS;
 }
 
@@ -101,6 +123,11 @@ static void _update_separators (void)
 	gboolean bWanted = (myConfig.bInlineSeparators && s_pInlineIcons != NULL && myDock != NULL);
 	if (! bWanted)
 	{
+		if (s_iSepRestoreId != 0)  // nothing to restore anymore (also: the applet may be stopping).
+		{
+			g_source_remove (s_iSepRestoreId);
+			s_iSepRestoreId = 0;
+		}
 		_remove_separator (&s_pSepLeft);
 		_remove_separator (&s_pSepRight);
 		return;
