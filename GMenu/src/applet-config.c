@@ -40,6 +40,16 @@ CD_APPLET_GET_CONFIG_BEGIN
 	myConfig.cConfigureMenuCommand = CD_CONFIG_GET_STRING ("Configuration", "config menu");
 	myConfig.iNbRecentItems = CD_CONFIG_GET_INTEGER_WITH_DEFAULT ("Configuration", "nb recent", 20);
 	myConfig.iShowQuit = CD_CONFIG_GET_INTEGER ("Configuration", "show quit");
+	// Session submenu: one checkbox per item, in CD_SESSION_* bit order.
+	{
+		const gchar *cSessionKeys[] = {"session lock", "session switch user", "session suspend", "session hibernate",
+			"session hybrid sleep", "session schedule", "session logout", "session restart", "session shutdown", NULL};
+		int i;
+		myConfig.iSessionItems = 0;
+		for (i = 0; cSessionKeys[i] != NULL; i ++)
+			if (CD_CONFIG_GET_BOOLEAN_WITH_DEFAULT ("Configuration", cSessionKeys[i], TRUE))
+				myConfig.iSessionItems |= (1u << i);
+	}
 CD_APPLET_GET_CONFIG_END
 
 

@@ -61,6 +61,7 @@ CD_APPLET_INIT_BEGIN
 	
 	myData.iShowQuit = myConfig.iShowQuit;
 	myData.bLoadSettingsMenu = myConfig.bLoadSettingsMenu;
+	myData.iSessionItems = myConfig.iSessionItems;
 
 	CD_APPLET_REGISTER_FOR_CLICK_EVENT;
 	CD_APPLET_REGISTER_FOR_MIDDLE_CLICK_EVENT;
@@ -113,12 +114,14 @@ CD_APPLET_RELOAD_BEGIN
 		// on reset ce qu'il faut.
 		if (myData.pMenu != NULL
 		&& (myConfig.iShowQuit != myData.iShowQuit
-			|| myConfig.bLoadSettingsMenu != myData.bLoadSettingsMenu))
+			|| myConfig.bLoadSettingsMenu != myData.bLoadSettingsMenu
+			|| myConfig.iSessionItems != myData.iSessionItems))
 		{
 			cd_menu_stop ();  // this is not very optimized but well...
 		}
 		myData.iShowQuit = myConfig.iShowQuit;
 		myData.bLoadSettingsMenu = myConfig.bLoadSettingsMenu;
+		myData.iSessionItems = myConfig.iSessionItems;
 		
 		// on reconstruit ce qu'il faut.
 		if (myData.pMenu == NULL)
