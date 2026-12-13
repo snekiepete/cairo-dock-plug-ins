@@ -1,0 +1,12 @@
+[Unit]
+Description=Daily check for new commits to Jeff's Cairo-Dock plug-ins fork
+
+[Timer]
+OnCalendar=daily
+OnBootSec=10min
+RandomizedDelaySec=30min
+Persistent=true
+Unit=cairo-dock-plug-ins-autobuild@check.service
+
+[Install]
+WantedBy=timers.target

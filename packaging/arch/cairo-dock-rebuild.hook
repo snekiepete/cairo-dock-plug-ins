@@ -11,6 +11,6 @@ Target = vte3
 Target = libetpan
 
 [Action]
-Description = Reminder: rebuild cairo-dock-plug-ins-jeff (a library it uses was upgraded)
+Description = Scheduling an automatic rebuild of cairo-dock-plug-ins-jeff
 When = PostTransaction
-Exec = /usr/bin/sh -c 'echo ">>> Cairo-Dock or one of its plug-in libraries was upgraded. If a plug-in stops loading, rebuild: cd ~/pkgbuilds/cairo-dock-plug-ins-jeff && makepkg -sfi"'
+Exec = /usr/bin/systemctl start --no-block cairo-dock-plug-ins-autobuild@rebuild.service
