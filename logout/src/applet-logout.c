@@ -346,13 +346,13 @@ static GtkWidget *_build_menu (GtkWidget **pShutdownMenuItem)
 		gtk_widget_set_sensitive (pMenuItem, FALSE);
 	*pShutdownMenuItem = pMenuItem;
 	
-	cImagePath = cd_logout_check_icon (GLDI_ICON_NAME_REFRESH, myData.iDesiredIconSize);
+	cImagePath = cd_logout_check_icon ("system-reboot", myData.iDesiredIconSize);
 	pMenuItem = CD_APPLET_ADD_IN_MENU_WITH_STOCK (D_("Restart"), cImagePath ? cImagePath : MY_APPLET_SHARE_DATA_DIR"/system-restart.svg", cd_logout_restart, pMenu);
 	g_free (cImagePath);
 	if (!myData.bCanRestart)
 		gtk_widget_set_sensitive (pMenuItem, FALSE);
 	
-	cImagePath = cd_logout_check_icon ("sleep", myData.iDesiredIconSize);
+	cImagePath = cd_logout_check_icon ("system-hibernate", myData.iDesiredIconSize);
 	if (myData.bCanHibernate && !myConfig.bHideHibernate)
 		pMenuItem = CD_APPLET_ADD_IN_MENU_WITH_TOOLTIP_AND_DATA (D_("Hibernate"),
 		cImagePath ? cImagePath : MY_APPLET_SHARE_DATA_DIR"/system-hibernate.svg",
@@ -366,7 +366,7 @@ static GtkWidget *_build_menu (GtkWidget **pShutdownMenuItem)
 			cd_logout_hybridSleep, pMenu, NULL);
 	g_free (cImagePath);
 	
-	cImagePath = cd_logout_check_icon ("clock", myData.iDesiredIconSize);
+	cImagePath = cd_logout_check_icon ("system-suspend", myData.iDesiredIconSize);
 	pMenuItem = CD_APPLET_ADD_IN_MENU_WITH_TOOLTIP_AND_DATA (D_("Suspend"),
 		cImagePath ? cImagePath : MY_APPLET_SHARE_DATA_DIR"/system-suspend.svg",
 		D_("Your computer will still consume a small amount of energy."),
@@ -392,7 +392,7 @@ static GtkWidget *_build_menu (GtkWidget **pShutdownMenuItem)
 	myData.pUserList = cd_logout_get_users_list ();
 	if (myData.pUserList != NULL && (myData.bHasGuestAccount || myData.pUserList->next != NULL))  // at least 2 users
 	{
-		GtkWidget *pUsersSubMenu = CD_APPLET_ADD_SUB_MENU_WITH_IMAGE (D_("Switch user"), pMenu, GLDI_ICON_NAME_JUMP_TO);
+		GtkWidget *pUsersSubMenu = CD_APPLET_ADD_SUB_MENU_WITH_IMAGE (D_("Switch user"), pMenu, "system-switch-user");
 		
 		gboolean bFoundUser = FALSE;
 		const gchar *cCurrentUser = g_getenv ("USER");
@@ -424,7 +424,7 @@ static GtkWidget *_build_menu (GtkWidget **pShutdownMenuItem)
 	g_free (cImagePath);
 	if (myData.bCanStop)
 	{
-		cImagePath = cd_logout_check_icon ("document-open-recent", myData.iDesiredIconSize);
+		cImagePath = cd_logout_check_icon ("appointment-soon", myData.iDesiredIconSize);
 		CD_APPLET_ADD_IN_MENU_WITH_STOCK (D_("Program an automatic shut-down"), cImagePath ? cImagePath : MY_APPLET_SHARE_DATA_DIR"/icon-scheduling.svg", cd_logout_program_shutdown, pMenu);
 		g_free (cImagePath);
 	}
@@ -664,7 +664,7 @@ static void cd_logout_restart (void)
 {
 	if (myConfig.bConfirmAction)
 	{
-		_demand_confirmation (D_("Restart the computer?"), GLDI_ICON_NAME_REFRESH, MY_APPLET_SHARE_DATA_DIR"/system-restart.svg", _restart);
+		_demand_confirmation (D_("Restart the computer?"), "system-reboot", MY_APPLET_SHARE_DATA_DIR"/system-restart.svg", _restart);
 	}
 	else
 	{
