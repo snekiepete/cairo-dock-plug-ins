@@ -19,6 +19,7 @@
 
 #include "applet-struct.h"
 #include "applet-menu.h"
+#include "applet-session.h"
 #include "applet-recent.h"
 #include "applet-entry.h"
 #include "applet-apps.h"
@@ -173,6 +174,12 @@ static void cd_menu_append_poweroff_to_menu (GtkWidget *menu, GldiModuleInstance
 	GtkWidget *menuitem = gtk_separator_menu_item_new ();
 	gtk_menu_shell_append (GTK_MENU_SHELL (menu), menuitem);
 	gtk_widget_show (menuitem);
+
+	if (myConfig.iShowQuit == CD_GMENU_SHOW_QUIT_SESSION)  // full Session submenu
+	{
+		cd_session_append_submenu (menu);
+		return;
+	}
 
 	if (myConfig.iShowQuit == CD_GMENU_SHOW_QUIT_LOGOUT || myConfig.iShowQuit == CD_GMENU_SHOW_QUIT_BOTH)
 		_append_one_item_to_menu (D_("Logout"), "system-log-out", (GFunc) cairo_dock_fm_logout, menu, NULL);
