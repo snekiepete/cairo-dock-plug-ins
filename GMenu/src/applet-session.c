@@ -347,7 +347,7 @@ void cd_session_append_submenu (GtkWidget *pMenu)
 		gboolean bPowerOff = _logind_can ("CanPowerOff");
 		if ((iShow & CD_SESSION_SCHEDULE) && bPowerOff)
 		{
-			GtkWidget *pSchedule = gldi_menu_add_sub_menu (pSession, D_("Schedule shut down"), "alarm-symbolic");
+			GtkWidget *pSchedule = gldi_menu_add_sub_menu (pSession, D_("Schedule shut down"), "appointment-soon");
 			gldi_menu_add_item (pSchedule, D_("In 15 minutes"), NULL, G_CALLBACK (_on_schedule), GUINT_TO_POINTER (15));
 			gldi_menu_add_item (pSchedule, D_("In 30 minutes"), NULL, G_CALLBACK (_on_schedule), GUINT_TO_POINTER (30));
 			gldi_menu_add_item (pSchedule, D_("In 1 hour"), NULL, G_CALLBACK (_on_schedule), GUINT_TO_POINTER (60));
