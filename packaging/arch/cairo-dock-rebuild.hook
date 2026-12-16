@@ -11,6 +11,6 @@ Target = vte3
 Target = libetpan
 
 [Action]
-Description = Scheduling an automatic rebuild of cairo-dock-plug-ins-jeff
+Description = Scheduling an automatic rebuild of the Cairo-Dock plug-ins and Cairo-Tray
 When = PostTransaction
 Exec = /usr/bin/systemctl start --no-block cairo-dock-plug-ins-autobuild@rebuild.service

@@ -1,14 +1,16 @@
 #!/usr/bin/env bash
-# Automatic rebuild of cairo-dock-plug-ins-jeff (runs as root from systemd).
-#   check   : rebuild only if GitHub's jeff-3.6.2 has commits not yet installed
-#   rebuild : rebuild now (after a library cairo-dock depends on was upgraded)
+# Automatic rebuild of Jeff's Cairo-Dock packages (runs as root from systemd).
+#   check   : rebuild a package only if its GitHub branch has commits not yet installed
+#   rebuild : rebuild all of them now (after cairo-dock or a library they use was upgraded)
 set -uo pipefail
 
 BUILD_USER=jeff
-PKGDIR=/home/$BUILD_USER/pkgbuilds/cairo-dock-plug-ins-jeff
-REMOTE=https://github.com/snekiepete/cairo-dock-plug-ins.git
-BRANCH=jeff-3.6.2
 MODE="${1:-check}"
+# package : pkgbuild dir : repo : branch
+PACKAGES=(
+  "cairo-dock-plug-ins-jeff:/home/$BUILD_USER/pkgbuilds/cairo-dock-plug-ins-jeff:https://github.com/snekiepete/cairo-dock-plug-ins.git:jeff"
+  "cairo-tray:/home/$BUILD_USER/pkgbuilds/cairo-tray:https://github.com/snekiepete/cairo-tray.git:main"
+)
 
 notify () {  # notify <title> <body>
   local uid; uid="$(id -u "$BUILD_USER")"
@@ -22,34 +24,35 @@ wait_for_pacman () {  # pacman's lock is held until its transaction (and hooks) 
   while [ -e /var/lib/pacman/db.lck ] && [ $n -lt 360 ]; do sleep 5; n=$((n+1)); done
 }
 
-installed="$(pacman -Q cairo-dock-plug-ins-jeff 2>/dev/null | awk '{print $2}')"
-inst_hash="$(sed -nE 's/.*\.g([0-9a-f]+)-[0-9]+$/\1/p' <<<"$installed")"
+[ "$MODE" = rebuild ] && { echo "Rebuilding after an upgrade."; wait_for_pacman; }
 
-if [ "$MODE" = check ]; then
-  remote_hash="$(runuser -l "$BUILD_USER" -c "git ls-remote '$REMOTE' 'refs/heads/$BRANCH'" | cut -f1)"
-  if [ -z "$remote_hash" ]; then echo "GitHub not reachable; will try next time."; exit 0; fi
-  if [ -n "$inst_hash" ] && [[ "$remote_hash" == "$inst_hash"* ]]; then
-    echo "Up to date ($installed)."; exit 0
+built=(); failed=()
+for entry in "${PACKAGES[@]}"; do
+  IFS=: read -r pkg dir repo1 repo2 branch <<<"$entry"
+  repo="$repo1:$repo2"
+  [ -d "$dir" ] || { echo "$pkg: no $dir, skipping"; continue; }
+  installed="$(pacman -Q "$pkg" 2>/dev/null | awk '{print $2}')"
+  if [ "$MODE" = check ]; then
+    inst_hash="$(sed -nE 's/.*\.g([0-9a-f]+)-[0-9]+$/\1/p' <<<"$installed")"
+    remote_hash="$(runuser -l "$BUILD_USER" -c "git ls-remote '$repo' 'refs/heads/$branch'" | cut -f1)"
+    if [ -z "$remote_hash" ]; then echo "$pkg: GitHub not reachable; will try next time."; continue; fi
+    if [ -n "$inst_hash" ] && [[ "$remote_hash" == "$inst_hash"* ]]; then echo "$pkg: up to date ($installed)."; continue; fi
+    echo "$pkg: new commits on $branch (${remote_hash:0:9}); installed: ${installed:-none}."
   fi
-  echo "New commits on $BRANCH (${remote_hash:0:9}); installed: ${installed:-none}."
-else
-  echo "Rebuilding after a library upgrade."
+  echo "$pkg: building as $BUILD_USER in $dir"
+  if ! runuser -l "$BUILD_USER" -c "cd '$dir' && rm -f $pkg-*.pkg.tar.zst && makepkg -f --noconfirm"; then
+    failed+=("$pkg"); continue
+  fi
+  f="$(ls -1 "$dir"/$pkg-*.pkg.tar.zst | grep -v -- -debug- | head -1)"
   wait_for_pacman
-fi
+  if pacman -U --noconfirm "$f"; then built+=("$pkg $(pacman -Q "$pkg" | awk '{print $2}')"); else failed+=("$pkg"); fi
+done
 
-echo "Building as $BUILD_USER in $PKGDIR"
-if ! runuser -l "$BUILD_USER" -c "cd '$PKGDIR' && rm -f cairo-dock-plug-ins-jeff-*.pkg.tar.zst && makepkg -f --noconfirm"; then
-  notify "Cairo-Dock plug-ins: build failed" "See: journalctl -u cairo-dock-plug-ins-autobuild@$MODE"
+if [ ${#failed[@]} -gt 0 ]; then
+  notify "Cairo-Dock: build failed" "${failed[*]} - see: journalctl -u cairo-dock-plug-ins-autobuild@$MODE"
   exit 1
 fi
-pkg="$(ls -1 "$PKGDIR"/cairo-dock-plug-ins-jeff-*.pkg.tar.zst | grep -v -- -debug- | head -1)"
-
-wait_for_pacman
-if ! pacman -U --noconfirm "$pkg"; then
-  notify "Cairo-Dock plug-ins: install failed" "See: journalctl -u cairo-dock-plug-ins-autobuild@$MODE"
-  exit 1
+if [ ${#built[@]} -gt 0 ]; then
+  echo "Installed: ${built[*]}"
+  notify "Cairo-Dock updated" "$(printf '%s\n' "${built[@]}")Restart Cairo-Dock (or log in again) to load it."
 fi
-
-new="$(pacman -Q cairo-dock-plug-ins-jeff | awk '{print $2}')"
-echo "Installed $new"
-notify "Cairo-Dock plug-ins updated" "Now $new. Restart Cairo-Dock (or log in again) to load it."

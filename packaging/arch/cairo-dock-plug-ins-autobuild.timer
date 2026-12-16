@@ -1,5 +1,5 @@
 [Unit]
-Description=Daily check for new commits to Jeff's Cairo-Dock plug-ins fork
+Description=Daily check for new commits to Jeff's Cairo-Dock plug-ins fork and Cairo-Tray
 
 [Timer]
 OnCalendar=daily
