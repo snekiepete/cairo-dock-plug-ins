@@ -1,0 +1,41 @@
+# Maintainer: Jeff Peterson (snekiepete)
+# Builds Jeff's fork of Cairo-Dock plug-ins (branch jeff: upstream release + his feature branches) from his
+# GitHub fork, as a drop-in replacement for Arch's cairo-dock-plug-ins.
+
+pkgname=cairo-dock-plug-ins-jeff
+pkgver=3.7.0
+pkgrel=1
+pkgdesc="Cairo-Dock plug-ins - Jeff's fork (GMenu Session menu, menu font and icon size)"
+arch=('x86_64')
+url="https://github.com/snekiepete/cairo-dock-plug-ins"
+license=('GPL-3.0-or-later')
+depends=('cairo-dock>=3.7.0' 'python' 'python-dbus' 'python-gobject' 'ruby' 'cairo'
+         'pango' 'librsvg' 'libxml2' 'glib2' 'gtk3' 'gdk-pixbuf2'
+         'alsa-lib' 'libetpan' 'gnome-menus' 'gvfs' 'libxklavier' 'libxrandr'
+         'libx11' 'libxxf86vm' 'upower' 'zeitgeist' 'libexif' 'vte3' 'lm_sensors'
+         'curl' 'wget' 'libdbusmenu-glib' 'libdbusmenu-gtk3' 'libayatana-indicator'
+         'ayatana-ido' 'libical' 'libpulse' 'fftw' 'json-c')
+makedepends=('cmake' 'git')
+provides=("cairo-dock-plug-ins=${pkgver}")
+conflicts=('cairo-dock-plug-ins')
+_branch=jeff
+source=("cairo-dock-plug-ins::git+https://github.com/snekiepete/cairo-dock-plug-ins.git#branch=${_branch}")
+sha256sums=('SKIP')
+
+pkgver() {
+  cd cairo-dock-plug-ins
+  # upstream release this branch is built on (its tag, e.g. 3.7.0) + commits on top
+  local _tag; _tag=$(git describe --tags --abbrev=0 --match '[0-9]*.[0-9]*.[0-9]*')
+  printf "%s.r%s.g%s" "$_tag" "$(git rev-list --count "$_tag"..HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+build() {
+  cmake -B build -S cairo-dock-plug-ins \
+    -DCMAKE_INSTALL_PREFIX=/usr \
+    -DCMAKE_BUILD_TYPE=None
+  cmake --build build
+}
+
+package() {
+  DESTDIR="$pkgdir" cmake --install build
+}
