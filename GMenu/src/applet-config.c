@@ -27,6 +27,7 @@
 #include "applet-apps.h"
 #include "applet-entry.h"
 #include "applet-config.h"
+#include "applet-menu-style.h"
 
 
 //\_________________ Here you have to get all your parameters from the conf file. Use the macros CD_CONFIG_GET_BOOLEAN, CD_CONFIG_GET_INTEGER, CD_CONFIG_GET_STRING, etc. myConfig has been reseted to 0 at this point. This function is called at the beginning of init and reload.
@@ -40,6 +41,18 @@ CD_APPLET_GET_CONFIG_BEGIN
 	myConfig.cConfigureMenuCommand = CD_CONFIG_GET_STRING ("Configuration", "config menu");
 	myConfig.iNbRecentItems = CD_CONFIG_GET_INTEGER_WITH_DEFAULT ("Configuration", "nb recent", 20);
 	myConfig.iShowQuit = CD_CONFIG_GET_INTEGER ("Configuration", "show quit");
+	myConfig.iMenuIconSize = CD_CONFIG_GET_INTEGER_WITH_DEFAULT ("Configuration", "menu icon size", 0);
+	myConfig.cMenuFont = CD_CONFIG_GET_STRING ("Configuration", "menu font");
+	// Session submenu: one checkbox per item, in CD_SESSION_* bit order.
+	{
+		const gchar *cSessionKeys[] = {"session lock", "session switch user", "session suspend", "session hibernate",
+			"session hybrid sleep", "session schedule", "session logout", "session restart", "session shutdown", NULL};
+		int i;
+		myConfig.iSessionItems = 0;
+		for (i = 0; cSessionKeys[i] != NULL; i ++)
+			if (CD_CONFIG_GET_BOOLEAN_WITH_DEFAULT ("Configuration", cSessionKeys[i], TRUE))
+				myConfig.iSessionItems |= (1u << i);
+	}
 CD_APPLET_GET_CONFIG_END
 
 
@@ -48,12 +61,14 @@ CD_APPLET_RESET_CONFIG_BEGIN
 	g_free (myConfig.cConfigureMenuCommand);
 	g_free (myConfig.cMenuShortkey);
 	g_free (myConfig.cQuickLaunchShortkey);
+	g_free (myConfig.cMenuFont);
 CD_APPLET_RESET_CONFIG_END
 
 
 //\_________________ Here you have to free all ressources allocated for myData. This one will be reseted to 0 at the end of this function. This function is called when your applet is stopped, in the very end.
 CD_APPLET_RESET_DATA_BEGIN
 	cd_menu_stop ();
+	cd_menu_style_free ();
 	
 	cd_run_dialog_free ();
 	

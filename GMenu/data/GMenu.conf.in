@@ -127,5 +127,32 @@ new apps = true
 config menu =
 
 
-#l+[None;Logout;Shutdown;Both] Show Logout and/or Shutdown : 
-show quit = 0
+#i[0;96] Menu icon size:
+#{In pixels. 0 = the default size.}
+menu icon size = 0
+
+#P Menu font:
+#{Leave empty to use the system font. It also applies to the dock's other menus.}
+menu font = 
+
+#l+[None;Logout;Shutdown;Both;Session menu] Show Logout and/or Shutdown : 
+show quit = 4
+
+#b Session menu: Lock screen
+session lock = true
+#b Session menu: Switch user
+session switch user = true
+#b Session menu: Suspend
+session suspend = true
+#b Session menu: Hibernate
+session hibernate = true
+#b Session menu: Hybrid Sleep
+session hybrid sleep = true
+#b Session menu: Schedule shut down
+session schedule = true
+#b Session menu: Log out
+session logout = true
+#b Session menu: Restart
+session restart = true
+#b Session menu: Shut down
+session shutdown = true
