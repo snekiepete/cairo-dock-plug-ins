@@ -35,6 +35,15 @@ const GDBusMethodInfo org_cairodock_cairo_dock_interface__quit_method =
   NULL,  /* no annotations */
 };
 
+const GDBusMethodInfo org_cairodock_cairo_dock_interface__show_config_method =
+{
+  -1,  /* ref count */
+  (gchar *) "ShowConfig",
+  NULL,  /* no in args */
+  NULL,  /* no out args */
+  NULL,  /* no annotations */
+};
+
 const GDBusArgInfo org_cairodock_cairo_dock_interface__show_dock_method_in_args__iVisibility_arg =
 {
   -1,  /* ref count */
@@ -538,6 +547,7 @@ const GDBusMethodInfo * const org_cairodock_cairo_dock_interface_methods[] =
 {
   &org_cairodock_cairo_dock_interface__reboot_method,
   &org_cairodock_cairo_dock_interface__quit_method,
+  &org_cairodock_cairo_dock_interface__show_config_method,
   &org_cairodock_cairo_dock_interface__show_dock_method,
   &org_cairodock_cairo_dock_interface__show_desklet_method,
   &org_cairodock_cairo_dock_interface__add_method,

@@ -6,6 +6,8 @@
 		</method>
 		<method name="Quit">
 		</method>
+		<method name="ShowConfig">
+		</method>
 		<method name="ShowDock">
 			<arg name="iVisibility" type="i" direction="in"/>
 		</method>

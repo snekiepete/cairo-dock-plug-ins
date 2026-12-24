@@ -87,6 +87,16 @@ static void _show_hide_one_dock (const gchar *cDockName, CairoDock *pDock, gpoin
 			gldi_dock_leave_synthetic (pDock);
 	}
 }
+// the dock's settings window, from the cairo-dock program itself (its symbols are exported)
+GtkWidget *cairo_dock_show_main_gui (void);
+static void _main_show_config (G_GNUC_UNUSED GVariant *pPar, GDBusMethodInvocation *pInv)
+{
+	GtkWidget *pWindow = cairo_dock_show_main_gui ();
+	if (pWindow != NULL)
+		gtk_window_present (GTK_WINDOW (pWindow));
+	g_dbus_method_invocation_return_value (pInv, NULL);
+}
+
 static void _main_show_dock (GVariant *pPar, GDBusMethodInvocation *pInv)
 {
 	if (! myConfig.bEnableShowDock)
@@ -1305,6 +1315,7 @@ void cd_dbus_main_method_call (G_GNUC_UNUSED GDBusConnection *pConn, G_GNUC_UNUS
 	
 	     if (!strcmp (cMethod, "Reboot")) _main_reboot (pPar, pInv);
 	else if (!strcmp (cMethod, "Quit")) _main_quit (pPar, pInv);
+	else if (!strcmp (cMethod, "ShowConfig")) _main_show_config (pPar, pInv);
 	else if (!strcmp (cMethod, "ShowDock")) _main_show_dock (pPar, pInv);
 	else if (!strcmp (cMethod, "ShowDesklet")) _main_show_desklet (pPar, pInv);
 	else if (!strcmp (cMethod, "SetQuickInfo")) _main_set_quick_info (pPar, pInv);
