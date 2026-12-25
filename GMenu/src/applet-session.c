@@ -197,6 +197,10 @@ static void _on_switch_user (G_GNUC_UNUSED GtkMenuItem *pItem, gchar *cUserName)
 	g_return_if_fail (cSeat != NULL);
 	GError *error = NULL;
 	GVariant *r;
+	// lock this session first, so coming back to it always asks for the password
+	r = _call (DM, cSeat, DM_SEAT_IFACE, "Lock", NULL, NULL, NULL);
+	if (r != NULL)
+		g_variant_unref (r);
 	if (cUserName != NULL)
 		r = _call (DM, cSeat, DM_SEAT_IFACE, "SwitchToUser", g_variant_new ("(ss)", cUserName, ""), NULL, &error);
 	else  // guest
